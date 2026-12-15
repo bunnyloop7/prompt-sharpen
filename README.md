@@ -39,7 +39,7 @@
 pwsh -NoProfile -File tools/install-links.ps1
 ```
 `skills/` 아래 스킬을 각 엔진의 전역 스킬 폴더(`~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`, `~/.kiro/skills`)에 junction으로 연결합니다. 이 폴더를 고치면 다음 세션부터 모든 엔진에 반영됩니다. 상태만 볼 때는 `-Check`, 링크를 뗄 때는 `-Remove`를 붙입니다.
-- **Antigravity**: Windows junction으로 건 스킬은 목록에 나타나지 않는 것이 self-improve-loop에서 확인되었습니다(2026-12-11).
+- **Antigravity**: Windows junction으로 건 스킬은 목록에 나타나지 않는 것이 확인되었습니다(2026-12-11 실측).
 - **Kiro CLI**: 에이전트 설정의 resources에 `skill://~/.kiro/skills/**/SKILL.md`를 따로 등록해야 합니다.
 
 ## 구조
