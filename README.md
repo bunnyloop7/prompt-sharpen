@@ -1,4 +1,4 @@
-# prompt-sharpen (v0.3.0)
+# prompt-sharpen (v0.3.1)
 
 애매하게 말한 요청을 실무 용어와 구체적인 값으로 바꾸고, 어떻게 바꿨는지 첫 줄에 보여 준 뒤 진행하는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 채웁니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
 
@@ -14,8 +14,8 @@
 
 - 값은 "적절히 조정"이 아니라 하나로 골라 줍니다. 측정해 봐야 아는 값은 시작값과 바꾸는 조건을 줍니다.
 - 빨리 바뀌는 라이브러리·API·옵션은 공식 문서를 직접 열어 확인하고, 확인 못 한 값에는 "미확인"을 붙입니다.
-- 해석 후보, 용어 표 같은 설명은 요청 끝에 "자세히"(또는 explain / 詳しく / 详细)를 붙였을 때만 나옵니다.
-- 작업 요청이라도 해석에 따라 결과가 크게 갈리고 되돌리기 어려우면, 실행 전에 한 가지만 묻습니다. 지금 폴더에 작업할 대상이 없으면 프롬프트로 대신 줍니다.
+- 해석 후보, 용어 표 같은 설명은 요청 끝에 "자세히"(또는 explain / 詳しく / 详细 / 詳細)를 붙였을 때만 나옵니다.
+- 작업 요청이라도 삭제·실데이터 변경·외부 영향이 있거나 해석이 양립 불가하게 갈려 큰 재작업이 생길 때만 실행 전에 한 가지를 묻습니다. 지금 폴더에 작업할 대상이 없으면 묻지 않고 프롬프트로 대신 줍니다.
 
 ## 쓰는 법
 직접 부를 때만 동작합니다(자동 실행 꺼짐).
@@ -78,12 +78,12 @@ pwsh -NoProfile -File tools/install-links.ps1
 ## 스킬
 | 스킬 | 하는 일 | 호출 |
 |---|---|---|
-| `prompt-sharpen` | 애매한 요청을 정확한 프롬프트 하나로 | 사용자 직접 호출 |
+| `prompt-sharpen` | 애매한 요청을 실무 용어·구체 값으로 바꿔 첫 줄에 보이고 진행 | 사용자 직접 호출 |
 
 ---
 
-**English** — Rewrites a vague request into precise expert terms and concrete values (checked against official docs when web search is available), shows the rewrite on the first line, then proceeds: a task request is carried out, a question gets a short explanation, ready-to-use values and an example prompt, and "prompt only" returns just a paste-ready prompt. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Add "explain" for the reasoning.
+**English** — Rewrites a vague request into precise expert terms and concrete values (checked against official docs when web search is available), shows the rewrite on the first line, then proceeds: a task request is carried out, a question gets a short explanation, ready-to-use values and an example prompt, and "prompt only" / "append only" returns a paste-ready prompt or additions block. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Add "explain" for the reasoning.
 
-**日本語** — 曖昧な依頼を専門用語と具体的な値に変換し、変換結果を1行目に示してから進めます。作業の依頼はそのまま実行し、質問には短い説明・そのまま使える値・プロンプト例を返し、「プロンプトだけ」なら貼り付け用プロンプトだけを返します。値は公式ドキュメントで確認します。`/prompt-sharpen <依頼>` で呼び出し、理由も見たいときは「詳しく」を付けます。
+**日本語** — 曖昧な依頼を専門用語と具体的な値に変換し、変換結果を1行目に示してから進めます。作業の依頼はそのまま実行し、質問には短い説明・そのまま使える値・プロンプト例を返し、「プロンプトだけ」「追記だけ」なら貼り付け用プロンプトや追記内容だけを返します。値は公式ドキュメントで確認します。`/prompt-sharpen <依頼>`（Claude Code）または `$prompt-sharpen <依頼>`（Codex）で呼び出し、理由も見たいときは「詳しく」を付けます。
 
-**中文** — 把模糊的需求转换为专业术语和具体数值(可联网时用官方文档核实),在第一行显示转换结果后再继续:任务请求直接执行;提问则给出简要说明、可直接使用的值和提示词示例;说"只要提示词"则只返回可粘贴的提示词。用 `/prompt-sharpen <需求>` 调用,需要理由时加"详细",支持简体与繁體。
+**中文** — 把模糊的需求转换为专业术语和具体数值(可联网时用官方文档核实),在第一行显示转换结果后再继续:任务请求直接执行;提问则给出简要说明、可直接使用的值和提示词示例;说"只要提示词"/"只补充"(繁體:"只要提示詞"/"只補充")则只返回可粘贴的提示词或追加内容。用 `/prompt-sharpen <需求>`(Claude Code)或 `$prompt-sharpen <需求>`(Codex)调用,需要理由时加"详细"/"詳細",支持简体与繁體。

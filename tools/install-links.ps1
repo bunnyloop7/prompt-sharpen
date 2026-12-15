@@ -35,6 +35,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$HomeDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($HomeDir)
 $root = Split-Path -Parent $PSScriptRoot
 $skillsRoot = Join-Path $root 'skills'
 $skills = @(Get-ChildItem -LiteralPath $skillsRoot -Directory |
@@ -49,7 +50,9 @@ $agyManifest = Join-Path $agyConfig 'skills.json'
 $agyLegacyDir = Join-Path $agyConfig 'skills'
 
 function Get-Norm([string]$Path) {
-    return [IO.Path]::GetFullPath($Path).TrimEnd('\')
+    $full = [IO.Path]::GetFullPath($Path)
+    if ($full.Length -gt 3) { return $full.TrimEnd('\') }
+    return $full
 }
 
 function Test-OurLink([string]$Link, [string]$Want) {
@@ -114,7 +117,7 @@ if (Test-Path -LiteralPath $agyLegacyDir) {
 
 # Antigravity: one entry for this package's skills folder in the global discovery manifest.
 function Resolve-EntryPath([string]$Path) {
-    if ($Path -match '^~([\\/]|$)') { $Path = $HomeDir + $Path.Substring(1) }
+    if ($Path -match '^~([\\/]|$)') { $Path = $HomeDir.TrimEnd('\', '/') + $Path.Substring(1) }
     if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $agyConfig $Path }
     return Get-Norm $Path
 }
@@ -128,11 +131,21 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
     $manifestOk = $true
     if (Test-Path -LiteralPath $agyManifest) {
         try {
-            $manifest = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8 | ConvertFrom-Json
+            $raw = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8
+            if ([string]::IsNullOrWhiteSpace($raw)) {
+                $manifestOk = $false
+            } else {
+                $manifest = $raw | ConvertFrom-Json
+            }
         } catch {
             $manifestOk = $false
         }
-        if ($manifestOk -and -not ($manifest -is [pscustomobject])) { $manifestOk = $false }
+        if ($manifestOk -and -not ($null -ne $manifest -and $manifest.GetType().FullName -eq 'System.Management.Automation.PSCustomObject')) {
+            $manifestOk = $false
+        }
+        if ($manifestOk -and $manifest.PSObject.Properties['entries'] -and $null -ne $manifest.entries -and -not ($manifest.entries -is [array])) {
+            $manifestOk = $false
+        }
     }
     if (-not $manifestOk) {
         Write-Output "CONFLICT  $agyManifest  (not a JSON object; left untouched)"
@@ -140,7 +153,7 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
     } else {
         if (-not $manifest) { $manifest = [pscustomobject]@{} }
         $entries = @()
-        if ($manifest.PSObject.Properties['entries']) { $entries = @($manifest.entries) }
+        if ($manifest.PSObject.Properties['entries'] -and $null -ne $manifest.entries) { $entries = @($manifest.entries) }
         $ours = @($entries | Where-Object { $_.path -and (Resolve-EntryPath $_.path) -eq $wantRoot })
         $label = "$agyManifest  entry $($wantRoot.Replace('\', '/'))"
         $write = $false
