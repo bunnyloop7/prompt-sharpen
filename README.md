@@ -1,14 +1,17 @@
-# prompt-sharpen (v0.1.0)
+# prompt-sharpen (v0.2.0)
 
-애매하게 설명한 요청을 코딩 에이전트가 정확히 알아듣는 프롬프트 하나로 다시 써 주는 스킬입니다. 한국어·English·日本語·中文(简体/繁體) 입력과 출력을 지원합니다.
+애매하게 말한 요청을 코딩 에이전트에 바로 붙여 넣을 프롬프트로 바꿔 주는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 구체적인 값으로 채워 줍니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
 
-## 하는 일
-1. **의도 복원**: 하고 싶은 것을 다시 정리합니다. 해석이 갈리면 후보와 가르는 기준을 보여 주고, 가장 그럴듯한 쪽으로 진행합니다. 오타·구어체도 뜻으로 복원합니다.
-2. **현행 용어 매핑**: 설명을 실무자가 지금 쓰는 용어로 바꿉니다. 빨리 바뀌는 라이브러리·API·옵션은 웹에서 공식 문서로 확인하고 링크와 확인 날짜를 붙입니다. 확인 못 한 것은 "미확인"으로 표시합니다.
-3. **깊이 보강**: 범위는 넓히지 않고, 원자료·방법·판정 기준을 더해 품질 기준을 올립니다.
-4. **최종 프롬프트 1개**: 목표 / 배경·현재 상태 / 요구사항 / 범위 밖 / 완료 기준·검증 / 실험으로 정할 것 / 사용자 결정 필요 순서로, 바로 붙여 넣을 수 있게 냅니다.
+## 나오는 것
+1. **한 줄 해석**: 무엇으로 이해했는지와 핵심 가정 하나
+2. **바로 쓸 값**: "무슨 설정 켜야 해?" 같은 질문이면 복사해 쓸 설정·코드·명령
+3. **최종 프롬프트**: 그대로 붙여 넣으면 되는 프롬프트(목표 / 현재 상태 / 할 일 / 하지 말 것 / 완료 확인). 이미 쓴 프롬프트를 넣으면 대신 **덧붙일 내용**만 줍니다.
+4. **참고**: 최대 3줄. 기본값을 바꾸고 싶을 때 고칠 곳, 미확인 항목, 확인한 공식 문서 링크
 
-프롬프트를 만드는 데서 끝나고, 요청된 작업 자체는 하지 않습니다. 실행까지 원하면 "바로 해"처럼 명시합니다.
+- 값은 "적절히 조정"이 아니라 하나로 골라 줍니다. 측정해 봐야 아는 값은 시작값과 바꾸는 조건을 줍니다.
+- 빨리 바뀌는 라이브러리·API·옵션은 공식 문서를 직접 열어 확인하고, 확인 못 한 값에는 "미확인"을 붙입니다.
+- 해석 후보, 용어 표 같은 설명은 요청 끝에 "자세히"(또는 explain / 詳しく / 详细)를 붙였을 때만 나옵니다.
+- 프롬프트를 만드는 데서 끝나고, 요청된 작업 자체는 하지 않습니다. 실행까지 원하면 "바로 해"처럼 명시합니다.
 
 ## 쓰는 법
 직접 부를 때만 동작합니다(자동 실행 꺼짐).
@@ -30,7 +33,12 @@
 /prompt-sharpen 列表页太卡了,优化一下
 ```
 
+```
+/prompt-sharpen three에서 그림자랑 화질 좋게 하려면 무슨 기능 켜야 해? 자세히
+```
+
 - 인수 없이 부르면 바로 앞 메시지의 요청을 다듬습니다.
+- 이미 쓴 프롬프트를 통째로 넣으면, 그 뒤에 덧붙일 내용만 돌려줍니다.
 - 설명은 요청한 언어로 나옵니다. 최종 프롬프트도 같은 언어가 기본이며, "영어로" / "in English" / "英語で" / "用英文"처럼 지정하면 그 언어로 바뀝니다.
 - 중국어는 간체·번체를 구분하고, 번체는 대만 용어(軟體, 資料, 預設 등)를 씁니다.
 
@@ -38,9 +46,19 @@
 ```
 pwsh -NoProfile -File tools/install-links.ps1
 ```
-`skills/` 아래 스킬을 각 엔진의 전역 스킬 폴더(`~/.agents/skills`, `~/.claude/skills`, `~/.gemini/config/skills`, `~/.kiro/skills`)에 junction으로 연결합니다. 이 폴더를 고치면 다음 세션부터 모든 엔진에 반영됩니다. 상태만 볼 때는 `-Check`, 링크를 뗄 때는 `-Remove`를 붙입니다.
-- **Antigravity**: Windows junction으로 건 스킬은 목록에 나타나지 않는 것이 확인되었습니다(2026-12-11 실측).
-- **Kiro CLI**: 에이전트 설정의 resources에 `skill://~/.kiro/skills/**/SKILL.md`를 따로 등록해야 합니다.
+이 폴더를 고치면 다음 세션부터 모든 엔진에 반영됩니다. 상태만 볼 때는 `-Check`, 되돌릴 때는 `-Remove`를 붙입니다. 엔진마다 연결 방식이 다릅니다.
+
+| 엔진 | 연결 방식 | 확인(2026-12-15) |
+|---|---|---|
+| Claude Code | `~/.claude/skills`에 junction | `claude -p "/prompt-sharpen …"` 호출 통과 |
+| Codex | `~/.agents/skills`에 junction | 미확인(사용량 한도로 미실행) |
+| OpenCode | `~/.agents/skills`·`~/.claude/skills`를 읽음 | `opencode debug skill` 목록에 나옴 |
+| Kiro | `~/.kiro/skills`에 junction | Kiro CLI 기본 에이전트 목록에 나옴. Kiro IDE는 미확인 |
+| Antigravity | `~/.gemini/config/skills.json`에 이 저장소의 `skills` 폴더 등록 | `agy -p "/prompt-sharpen …"` 호출 통과. IDE는 미확인 |
+
+- **Antigravity는 junction을 따라가지 않습니다.** junction으로 건 스킬은 호출되지 않고, 실제 폴더나 공식 탐색 설정 파일(`skills.json`)로 등록한 폴더만 인식합니다. 그래서 설치 스크립트는 Antigravity에만 `skills.json` 항목을 추가하고, 그 파일의 다른 내용은 그대로 둡니다.
+- **Antigravity는 `disable-model-invocation`을 지원하지 않습니다.** 그래서 Antigravity에서는 직접 부르지 않아도 에이전트가 이 스킬을 스스로 쓸 수 있습니다.
+- **Kiro CLI**: 기본 에이전트는 `~/.kiro/skills`를 자동으로 읽습니다. 직접 만든 에이전트는 resources에 `skill://~/.kiro/skills/*/SKILL.md`를 등록해야 합니다.
 
 ## 구조
 | 경로 | 내용 |
@@ -49,7 +67,7 @@ pwsh -NoProfile -File tools/install-links.ps1
 | `skills/prompt-sharpen/references/languages.md` | 언어 판정, 문체, 간체·번체 용어 차이, 언어별 제목 표 |
 | `skills/prompt-sharpen/references/vague-phrases.md` | 네 언어의 막연한 표현을 측정 가능한 축으로 바꾸는 표 |
 | `skills/prompt-sharpen/agents/openai.yaml` | Codex 표시 정보, 자동 호출 끔 |
-| `tools/install-links.ps1` | 엔진별 링크 설치·확인·제거 |
+| `tools/install-links.ps1` | 엔진별 연결 설치·확인·제거(junction, Antigravity는 `skills.json`) |
 
 ## 스킬
 | 스킬 | 하는 일 | 호출 |
@@ -58,8 +76,8 @@ pwsh -NoProfile -File tools/install-links.ps1
 
 ---
 
-**English** — Rewrites a vague request into one precise prompt a coding agent can act on: restate intent, map to current expert terms (checked against official docs when web search is available), deepen without widening scope, and output a single paste-ready prompt. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Explanations follow your language; add "in English" etc. to choose the prompt language.
+**English** — Turns a vague request into a paste-ready prompt for a coding agent. It picks concrete settings, options and commands (checked against official docs when web search is available) instead of explaining, and gives only an add-on block when you pass in a draft prompt. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Add "explain" for the reasoning; add "in English" etc. to choose the prompt language.
 
-**日本語** — 曖昧な依頼を、コーディングエージェントが正確に理解できるプロンプト1つに書き直します。意図の整理 → 現行の専門用語への対応(Web検索で公式ドキュメントを確認)→ 範囲を広げずに深掘り → そのまま貼れる最終プロンプト。`/prompt-sharpen <依頼>` で呼び出します。
+**日本語** — 曖昧な依頼を、コーディングエージェントにそのまま貼れるプロンプトに変えます。説明ではなく、公式ドキュメントで確認した具体的な設定値・オプション・コマンドを入れて返します。書きかけのプロンプトを渡すと追記する内容だけを返します。`/prompt-sharpen <依頼>` で呼び出し、理由も見たいときは「詳しく」を付けます。
 
-**中文** — 把模糊的需求改写成编码代理能准确理解的一条提示词:复述意图 → 对照当前专业术语(可联网时用官方文档核实)→ 不扩大范围地深化 → 输出可直接粘贴的最终提示词。用 `/prompt-sharpen <需求>` 调用,支持简体与繁體。
+**中文** — 把模糊的需求变成可直接粘贴给编码代理的提示词。不做长篇解释,而是给出经官方文档核实的具体设置值、选项和命令;传入已有提示词时只给追加内容。用 `/prompt-sharpen <需求>` 调用,需要理由时加"详细",支持简体与繁體。
