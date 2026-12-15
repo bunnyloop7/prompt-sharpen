@@ -1,6 +1,6 @@
 interface:
   display_name: "prompt-sharpen"
-  short_description: "애매한 요청을 에이전트용 정확한 프롬프트로 (한·영·일·중)"
-  default_prompt: "Use $prompt-sharpen to rewrite my vague request into one precise prompt for a coding agent."
+  short_description: "애매한 요청을 실무 용어로 바꿔 첫 줄에 보이고 진행 (한·영·일·중)"
+  default_prompt: "Use $prompt-sharpen to rewrite my vague request into precise terms, show the rewrite first, then proceed."
 policy:
   allow_implicit_invocation: false

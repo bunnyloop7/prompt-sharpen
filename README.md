@@ -1,17 +1,21 @@
-# prompt-sharpen (v0.2.0)
+# prompt-sharpen (v0.3.0)
 
-애매하게 말한 요청을 코딩 에이전트에 바로 붙여 넣을 프롬프트로 바꿔 주는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 구체적인 값으로 채워 줍니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
+애매하게 말한 요청을 실무 용어와 구체적인 값으로 바꾸고, 어떻게 바꿨는지 첫 줄에 보여 준 뒤 진행하는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 채웁니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
 
-## 나오는 것
-1. **한 줄 해석**: 무엇으로 이해했는지와 핵심 가정 하나
-2. **바로 쓸 값**: "무슨 설정 켜야 해?" 같은 질문이면 복사해 쓸 설정·코드·명령
-3. **최종 프롬프트**: 그대로 붙여 넣으면 되는 프롬프트(목표 / 현재 상태 / 할 일 / 하지 말 것 / 완료 확인). 이미 쓴 프롬프트를 넣으면 대신 **덧붙일 내용**만 줍니다.
-4. **참고**: 최대 3줄. 기본값을 바꾸고 싶을 때 고칠 곳, 미확인 항목, 확인한 공식 문서 링크
+## 동작
+첫 줄은 항상 **변환**입니다. 예: `변환: three.js WebGLRenderer에서 shadowMap.enabled + PCFShadowMap, mapSize 2048, antialias, ACESFilmic 톤 매핑으로 그림자·화질 개선`. 이 줄을 보고 제대로 알아들었는지 판단할 수 있습니다.
+
+| 요청 종류 | 예 | 나오는 것 |
+|---|---|---|
+| 작업 | "그림자 좋게 바꿔줘" | 변환 줄을 보여 준 뒤 바로 작업하고, 바꾼 것과 확인 결과를 보고 |
+| 질문 | "화질 좋게 하는 거 뭐였지" | 변환 → 짧은 설명 → 바로 쓸 값(코드) → 프롬프트 예시 → 참고 |
+| 프롬프트만 | "… 프롬프트만 줘" | 변환 → 다른 에이전트에 붙여 넣을 최종 프롬프트 → 참고 |
+| 덧붙이기 | "덧붙일 것만 줘" + 기존 프롬프트 | 변환 → 기존 프롬프트 뒤에 붙일 내용 → 참고 |
 
 - 값은 "적절히 조정"이 아니라 하나로 골라 줍니다. 측정해 봐야 아는 값은 시작값과 바꾸는 조건을 줍니다.
 - 빨리 바뀌는 라이브러리·API·옵션은 공식 문서를 직접 열어 확인하고, 확인 못 한 값에는 "미확인"을 붙입니다.
 - 해석 후보, 용어 표 같은 설명은 요청 끝에 "자세히"(또는 explain / 詳しく / 详细)를 붙였을 때만 나옵니다.
-- 프롬프트를 만드는 데서 끝나고, 요청된 작업 자체는 하지 않습니다. 실행까지 원하면 "바로 해"처럼 명시합니다.
+- 작업 요청이라도 해석에 따라 결과가 크게 갈리고 되돌리기 어려우면, 실행 전에 한 가지만 묻습니다. 지금 폴더에 작업할 대상이 없으면 프롬프트로 대신 줍니다.
 
 ## 쓰는 법
 직접 부를 때만 동작합니다(자동 실행 꺼짐).
@@ -34,12 +38,14 @@
 ```
 
 ```
-/prompt-sharpen three에서 그림자랑 화질 좋게 하려면 무슨 기능 켜야 해? 자세히
+/prompt-sharpen three에서 화질 좋게 하는 거 뭐였지? 자세히
+```
+```
+/prompt-sharpen 다크 모드 넣는 프롬프트만 줘
 ```
 
-- 인수 없이 부르면 바로 앞 메시지의 요청을 다듬습니다.
-- 이미 쓴 프롬프트를 통째로 넣으면, 그 뒤에 덧붙일 내용만 돌려줍니다.
-- 설명은 요청한 언어로 나옵니다. 최종 프롬프트도 같은 언어가 기본이며, "영어로" / "in English" / "英語で" / "用英文"처럼 지정하면 그 언어로 바뀝니다.
+- 인수 없이 부르면 바로 앞 메시지의 요청을 대상으로 합니다.
+- 설명은 요청한 언어로 나옵니다. 프롬프트도 같은 언어가 기본이며, "영어로" / "in English" / "英語で" / "用英文"처럼 지정하면 그 언어로 바뀝니다. 첫 줄 변환은 항상 요청한 언어로 나옵니다.
 - 중국어는 간체·번체를 구분하고, 번체는 대만 용어(軟體, 資料, 預設 등)를 씁니다.
 
 ## 설치 (PC마다 한 번)
@@ -76,8 +82,8 @@ pwsh -NoProfile -File tools/install-links.ps1
 
 ---
 
-**English** — Turns a vague request into a paste-ready prompt for a coding agent. It picks concrete settings, options and commands (checked against official docs when web search is available) instead of explaining, and gives only an add-on block when you pass in a draft prompt. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Add "explain" for the reasoning; add "in English" etc. to choose the prompt language.
+**English** — Rewrites a vague request into precise expert terms and concrete values (checked against official docs when web search is available), shows the rewrite on the first line, then proceeds: a task request is carried out, a question gets a short explanation, ready-to-use values and an example prompt, and "prompt only" returns just a paste-ready prompt. Invoke with `/prompt-sharpen <request>` (Claude Code) or `$prompt-sharpen <request>` (Codex). Add "explain" for the reasoning.
 
-**日本語** — 曖昧な依頼を、コーディングエージェントにそのまま貼れるプロンプトに変えます。説明ではなく、公式ドキュメントで確認した具体的な設定値・オプション・コマンドを入れて返します。書きかけのプロンプトを渡すと追記する内容だけを返します。`/prompt-sharpen <依頼>` で呼び出し、理由も見たいときは「詳しく」を付けます。
+**日本語** — 曖昧な依頼を専門用語と具体的な値に変換し、変換結果を1行目に示してから進めます。作業の依頼はそのまま実行し、質問には短い説明・そのまま使える値・プロンプト例を返し、「プロンプトだけ」なら貼り付け用プロンプトだけを返します。値は公式ドキュメントで確認します。`/prompt-sharpen <依頼>` で呼び出し、理由も見たいときは「詳しく」を付けます。
 
-**中文** — 把模糊的需求变成可直接粘贴给编码代理的提示词。不做长篇解释,而是给出经官方文档核实的具体设置值、选项和命令;传入已有提示词时只给追加内容。用 `/prompt-sharpen <需求>` 调用,需要理由时加"详细",支持简体与繁體。
+**中文** — 把模糊的需求转换为专业术语和具体数值(可联网时用官方文档核实),在第一行显示转换结果后再继续:任务请求直接执行;提问则给出简要说明、可直接使用的值和提示词示例;说"只要提示词"则只返回可粘贴的提示词。用 `/prompt-sharpen <需求>` 调用,需要理由时加"详细",支持简体与繁體。
