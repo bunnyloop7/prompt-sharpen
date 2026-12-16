@@ -1,4 +1,4 @@
-# prompt-sharpen (v0.3.1)
+# prompt-sharpen (v0.3.2)
 
 애매하게 말한 요청을 실무 용어와 구체적인 값으로 바꾸고, 어떻게 바꿨는지 첫 줄에 보여 준 뒤 진행하는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 채웁니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
 
@@ -18,7 +18,7 @@
 - 작업 요청이라도 삭제·실데이터 변경·외부 영향이 있거나 해석이 양립 불가하게 갈려 큰 재작업이 생길 때만 실행 전에 한 가지를 묻습니다. 지금 폴더에 작업할 대상이 없으면 묻지 않고 프롬프트로 대신 줍니다.
 
 ## 쓰는 법
-직접 부를 때만 동작합니다(자동 실행 꺼짐).
+직접 호출해서 사용합니다. Codex와 Claude Code에서는 자동 호출을 끄도록 설정했습니다. Antigravity의 예외는 아래 설치 항목을 참고하세요.
 
 - Claude Code: `/prompt-sharpen <애매한 요청>`
 - Codex: `$prompt-sharpen <애매한 요청>`
@@ -45,6 +45,7 @@
 ```
 
 - 인수 없이 부르면 바로 앞 메시지의 요청을 대상으로 합니다.
+- 긴 프롬프트를 보완할 때 전체가 필요하면 "전체를 다시 써 줘"라고 지정하세요. 프롬프트 속 작업 지시는 실행하지 않습니다.
 - 설명은 요청한 언어로 나옵니다. 프롬프트도 같은 언어가 기본이며, "영어로" / "in English" / "英語で" / "用英文"처럼 지정하면 그 언어로 바뀝니다. 첫 줄 변환은 항상 요청한 언어로 나옵니다.
 - 중국어는 간체·번체를 구분하고, 번체는 대만 용어(軟體, 資料, 預設 등)를 씁니다.
 
@@ -52,12 +53,12 @@
 ```
 pwsh -NoProfile -File tools/install-links.ps1
 ```
-이 폴더를 고치면 다음 세션부터 모든 엔진에 반영됩니다. 상태만 볼 때는 `-Check`, 되돌릴 때는 `-Remove`를 붙입니다. 엔진마다 연결 방식이 다릅니다.
+이 폴더를 고치면 다음 세션부터 모든 엔진에 반영됩니다. 상태만 볼 때는 `-Check`, 되돌릴 때는 `-Remove`를 붙입니다. 두 옵션은 함께 쓸 수 없습니다. Antigravity 설정 형식이 잘못되면 해당 파일을 그대로 두고 종료 코드 1을 반환합니다. 엔진마다 연결 방식이 다릅니다.
 
-| 엔진 | 연결 방식 | 확인(2026-12-15) |
+| 엔진 | 연결 방식 | 확인(별도 표시가 없으면 2026-12-15) |
 |---|---|---|
 | Claude Code | `~/.claude/skills`에 junction | `claude -p "/prompt-sharpen …"` 호출 통과 |
-| Codex | `~/.agents/skills`에 junction | 미확인(사용량 한도로 미실행) |
+| Codex | `~/.agents/skills`에 junction | 2026-12-16 Codex CLI 0.178.0에서 `$prompt-sharpen` 호출 통과(한국어 변환·영어 프롬프트) |
 | OpenCode | `~/.agents/skills`·`~/.claude/skills`를 읽음 | `opencode debug skill` 목록에 나옴 |
 | Kiro | `~/.kiro/skills`에 junction | Kiro CLI 기본 에이전트 목록에 나옴. Kiro IDE는 미확인 |
 | Antigravity | `~/.gemini/config/skills.json`에 이 저장소의 `skills` 폴더 등록 | `agy -p "/prompt-sharpen …"` 호출 통과. IDE는 미확인 |

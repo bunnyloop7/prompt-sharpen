@@ -20,7 +20,7 @@
 
 .PARAMETER Remove
   Remove only the junctions that point into this package and this package's manifest entry
-  (targets are never touched).
+  (targets are never touched). An unreadable or invalid manifest returns exit code 1.
 
 .PARAMETER HomeDir
   Home folder to install into. Defaults to $HOME; meant for tests.
@@ -28,8 +28,11 @@
 .EXAMPLE
   pwsh -NoProfile -File tools/install-links.ps1 -Check
 #>
+[CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
+    [Parameter(ParameterSetName = 'Check', Mandatory)]
     [switch]$Check,
+    [Parameter(ParameterSetName = 'Remove', Mandatory)]
     [switch]$Remove,
     [string]$HomeDir = $HOME
 )
@@ -57,7 +60,7 @@ function Get-Norm([string]$Path) {
 
 function Test-OurLink([string]$Link, [string]$Want) {
     $item = Get-Item -LiteralPath $Link -Force -ErrorAction SilentlyContinue
-    if (-not ($item -and $item.LinkType)) { return $false }
+    if (-not ($item -and $item.LinkType -eq 'Junction')) { return $false }
     $dest = @($item.Target)[0]
     return [bool]($dest -and (Get-Norm $dest) -eq $Want)
 }
@@ -132,10 +135,15 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
     if (Test-Path -LiteralPath $agyManifest) {
         try {
             $raw = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8
-            if ([string]::IsNullOrWhiteSpace($raw)) {
+            # ConvertFrom-Json can unwrap a single-element array into an object.
+            if ([string]::IsNullOrWhiteSpace($raw) -or -not $raw.TrimStart().StartsWith('{')) {
                 $manifestOk = $false
             } else {
-                $manifest = $raw | ConvertFrom-Json
+                $options = @{}
+                if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) {
+                    $options.DateKind = 'String'
+                }
+                $manifest = ConvertFrom-Json -InputObject $raw @options
             }
         } catch {
             $manifestOk = $false
@@ -148,8 +156,8 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
         }
     }
     if (-not $manifestOk) {
-        Write-Output "CONFLICT  $agyManifest  (not a JSON object; left untouched)"
-        $bad++
+        Write-Output "CONFLICT  $agyManifest  (invalid manifest; left untouched)"
+        exit 1
     } else {
         if (-not $manifest) { $manifest = [pscustomobject]@{} }
         $entries = @()
@@ -179,12 +187,11 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
             } else {
                 $manifest | Add-Member -NotePropertyName entries -NotePropertyValue $entries
             }
-            $json = ConvertTo-Json -InputObject $manifest -Depth 10
+            $json = ConvertTo-Json -InputObject $manifest -Depth 100 -WarningAction Stop
             [IO.File]::WriteAllText($agyManifest, $json + "`n", (New-Object Text.UTF8Encoding $false))
         }
     }
 }
 
-if ($Check -and $bad -gt 0) { exit 1 }
-if (-not $Check -and -not $Remove -and $bad -gt 0) { exit 1 }
+if (-not $Remove -and $bad -gt 0) { exit 1 }
 exit 0
