@@ -77,8 +77,10 @@ pwsh -NoProfile -File tools/install-links.ps1
 | `skills/prompt-sharpen/references/languages.md` | 언어 판정, 문체, 간체·번체 용어 차이, 언어별 제목 표 |
 | `skills/prompt-sharpen/references/vague-phrases.md` | 네 언어의 막연한 표현을 측정 가능한 축으로 바꾸는 표 |
 | `skills/prompt-sharpen/agents/openai.yaml` | Codex 표시 정보, 자동 호출 끔 |
-| `tools/test-install-links.ps1` | 임시 홈에서 설치·제거와 잘못된 설정 보존 확인 |
 | `tools/install-links.ps1` | 엔진별 연결 설치·확인·제거(junction, Antigravity는 `skills.json`) |
+| `tools/test-install-links.ps1` | 임시 홈에서 설치·제거와 잘못된 설정 보존 확인 |
+| `tools/validate-skill.ps1` | 스킬 형식·버전 일치·호출 제어·다국어 표 정적 검증 |
+| `tools/test-validate-skill.ps1` | 정적 검증기의 정상·오류 사례 자동 확인 |
 
 ## 스킬
 | 스킬 | 하는 일 | 호출 |
