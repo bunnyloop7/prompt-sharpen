@@ -27,8 +27,10 @@
 
 .EXAMPLE
   pwsh -NoProfile -File tools/install-links.ps1 -Check
+.EXAMPLE
+  pwsh -NoProfile -File tools/install-links.ps1 -WhatIf
 #>
-[CmdletBinding(DefaultParameterSetName = 'Install')]
+[CmdletBinding(DefaultParameterSetName = 'Install', SupportsShouldProcess = $true)]
 param(
     [Parameter(ParameterSetName = 'Check', Mandatory)]
     [switch]$Check,
@@ -69,6 +71,22 @@ function Resolve-EntryPath([string]$Path) {
     if ($Path -match '^~([\\/]|$)') { $Path = $HomeDir.TrimEnd('\', '/') + $Path.Substring(1) }
     if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $agyConfig $Path }
     return Get-Norm $Path
+}
+
+function Write-ManifestAtomic([string]$Path, [string]$Content) {
+    $dir = Split-Path -Parent $Path
+    $tmp = Join-Path $dir ('.skills.json.' + [guid]::NewGuid().ToString('N') + '.tmp')
+    $utf8 = New-Object Text.UTF8Encoding $false
+    try {
+        [IO.File]::WriteAllText($tmp, $Content, $utf8)
+        if ([IO.File]::Exists($Path)) {
+            [IO.File]::Replace($tmp, $Path, [NullString]::Value)
+        } else {
+            [IO.File]::Move($tmp, $Path)
+        }
+    } finally {
+        if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) }
+    }
 }
 
 # Validate before changing junctions. PowerShell can coerce an array to a path string.
@@ -112,6 +130,11 @@ foreach ($t in $targets) {
         $bad++
         continue
     }
+    if (-not (Test-Path -LiteralPath $t.Dir -PathType Container)) {
+        Write-Output "CONFLICT  $($t.Dir)  (not a directory; $($t.Engine))"
+        $bad++
+        continue
+    }
     foreach ($s in $skills) {
         $link = Join-Path $t.Dir $s.Name
         $want = Get-Norm $s.FullName
@@ -119,8 +142,10 @@ foreach ($t in $targets) {
         $isOurs = Test-OurLink $link $want
         if ($Remove) {
             if ($isOurs) {
-                [IO.Directory]::Delete($link, $false)
-                Write-Output "REMOVED  $link"
+                if ($PSCmdlet.ShouldProcess($link, 'Remove junction')) {
+                    [IO.Directory]::Delete($link, $false)
+                    Write-Output "REMOVED  $link"
+                }
             }
             continue
         }
@@ -138,19 +163,21 @@ foreach ($t in $targets) {
             $bad++
             continue
         }
-        New-Item -ItemType Junction -Path $link -Target $s.FullName | Out-Null
-        Write-Output "LINKED  $link -> $want"
+        if ($PSCmdlet.ShouldProcess($link, "Create junction -> $want")) {
+            New-Item -ItemType Junction -Path $link -Target $s.FullName -WhatIf:$false -Confirm:$false | Out-Null
+            Write-Output "LINKED  $link -> $want"
+        }
     }
 }
 
 # Antigravity: drop junctions this script made earlier; they are never discovered.
-if (Test-Path -LiteralPath $agyLegacyDir) {
+if (Test-Path -LiteralPath $agyLegacyDir -PathType Container) {
     foreach ($s in $skills) {
         $link = Join-Path $agyLegacyDir $s.Name
         if (Test-OurLink $link (Get-Norm $s.FullName)) {
             if ($Check) {
                 Write-Output "LEGACY  $link  (junction Antigravity ignores; run without -Check to remove)"
-            } else {
+            } elseif ($PSCmdlet.ShouldProcess($link, 'Remove legacy Antigravity junction')) {
                 [IO.Directory]::Delete($link, $false)
                 Write-Output "REMOVED  $link  (Antigravity ignores junctions)"
             }
@@ -163,15 +190,21 @@ $wantRoot = Get-Norm $skillsRoot
 if (-not (Test-Path -LiteralPath $agyConfig)) {
     Write-Output "MISSING-DIR  $agyConfig  (Antigravity)"
     $bad++
+} elseif (-not (Test-Path -LiteralPath $agyConfig -PathType Container)) {
+    Write-Output "CONFLICT  $agyConfig  (not a directory; Antigravity)"
+    $bad++
 } else {
     $ours = @($entries | Where-Object { (Resolve-EntryPath $_.path) -eq $wantRoot })
     $label = "$agyManifest  entry $($wantRoot.Replace('\', '/'))"
     $write = $false
+    $action = $null
+    $writeMsg = $null
     if ($Remove) {
         if ($ours.Count -gt 0) {
             $entries = @($entries | Where-Object { (Resolve-EntryPath $_.path) -ne $wantRoot })
             $write = $true
-            Write-Output "REMOVED  $label"
+            $action = 'Remove manifest entry'
+            $writeMsg = "REMOVED  $label"
         }
     } elseif ($ours.Count -gt 0) {
         Write-Output "OK  $label"
@@ -181,16 +214,20 @@ if (-not (Test-Path -LiteralPath $agyConfig)) {
     } else {
         $entries += [pscustomobject]@{ path = $wantRoot.Replace('\', '/') }
         $write = $true
-        Write-Output "REGISTERED  $label"
+        $action = 'Register manifest entry'
+        $writeMsg = "REGISTERED  $label"
     }
     if ($write) {
-        if ($manifest.PSObject.Properties['entries']) {
-            $manifest.entries = $entries
-        } else {
-            $manifest | Add-Member -NotePropertyName entries -NotePropertyValue $entries
+        if ($PSCmdlet.ShouldProcess($agyManifest, $action)) {
+            if ($manifest.PSObject.Properties['entries']) {
+                $manifest.entries = $entries
+            } else {
+                $manifest | Add-Member -NotePropertyName entries -NotePropertyValue $entries
+            }
+            $json = ConvertTo-Json -InputObject $manifest -Depth 100 -WarningAction Stop
+            Write-ManifestAtomic $agyManifest ($json + "`n")
+            Write-Output $writeMsg
         }
-        $json = ConvertTo-Json -InputObject $manifest -Depth 100 -WarningAction Stop
-        [IO.File]::WriteAllText($agyManifest, $json + "`n", (New-Object Text.UTF8Encoding $false))
     }
 }
 
