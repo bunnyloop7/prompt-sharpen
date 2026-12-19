@@ -65,6 +65,46 @@ function Test-OurLink([string]$Link, [string]$Want) {
     return [bool]($dest -and (Get-Norm $dest) -eq $Want)
 }
 
+function Resolve-EntryPath([string]$Path) {
+    if ($Path -match '^~([\\/]|$)') { $Path = $HomeDir.TrimEnd('\', '/') + $Path.Substring(1) }
+    if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $agyConfig $Path }
+    return Get-Norm $Path
+}
+
+# Validate before changing junctions. PowerShell can coerce an array to a path string.
+$manifest = [pscustomobject]@{}
+$entries = @()
+if (Test-Path -LiteralPath $agyManifest) {
+    try {
+        $raw = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8
+        # ConvertFrom-Json can unwrap a single-element array into an object.
+        if ([string]::IsNullOrWhiteSpace($raw) -or -not $raw.TrimStart().StartsWith('{')) {
+            throw 'Expected a JSON object'
+        }
+        $options = @{}
+        if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) {
+            $options.DateKind = 'String'
+        }
+        $manifest = ConvertFrom-Json -InputObject $raw @options
+        if ($manifest -isnot [System.Management.Automation.PSCustomObject]) { throw 'Expected a JSON object' }
+        if ($manifest.PSObject.Properties['entries']) {
+            if ($manifest.entries -isnot [array]) { throw 'Expected an entries array' }
+            $entries = $manifest.entries
+            foreach ($entry in $entries) {
+                if ($entry -isnot [System.Management.Automation.PSCustomObject] -or
+                    $entry.path -isnot [string] -or
+                    [string]::IsNullOrWhiteSpace($entry.path)) {
+                    throw 'Expected an entry with a nonempty path'
+                }
+                $null = Resolve-EntryPath $entry.path
+            }
+        }
+    } catch {
+        Write-Output "CONFLICT  $agyManifest  (invalid manifest; left untouched)"
+        exit 1
+    }
+}
+
 $bad = 0
 foreach ($t in $targets) {
     if (-not (Test-Path -LiteralPath $t.Dir)) {
@@ -119,77 +159,38 @@ if (Test-Path -LiteralPath $agyLegacyDir) {
 }
 
 # Antigravity: one entry for this package's skills folder in the global discovery manifest.
-function Resolve-EntryPath([string]$Path) {
-    if ($Path -match '^~([\\/]|$)') { $Path = $HomeDir.TrimEnd('\', '/') + $Path.Substring(1) }
-    if (-not [IO.Path]::IsPathRooted($Path)) { $Path = Join-Path $agyConfig $Path }
-    return Get-Norm $Path
-}
-
 $wantRoot = Get-Norm $skillsRoot
 if (-not (Test-Path -LiteralPath $agyConfig)) {
     Write-Output "MISSING-DIR  $agyConfig  (Antigravity)"
     $bad++
 } else {
-    $manifest = $null
-    $manifestOk = $true
-    if (Test-Path -LiteralPath $agyManifest) {
-        try {
-            $raw = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8
-            # ConvertFrom-Json can unwrap a single-element array into an object.
-            if ([string]::IsNullOrWhiteSpace($raw) -or -not $raw.TrimStart().StartsWith('{')) {
-                $manifestOk = $false
-            } else {
-                $options = @{}
-                if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) {
-                    $options.DateKind = 'String'
-                }
-                $manifest = ConvertFrom-Json -InputObject $raw @options
-            }
-        } catch {
-            $manifestOk = $false
-        }
-        if ($manifestOk -and -not ($null -ne $manifest -and $manifest.GetType().FullName -eq 'System.Management.Automation.PSCustomObject')) {
-            $manifestOk = $false
-        }
-        if ($manifestOk -and $manifest.PSObject.Properties['entries'] -and $null -ne $manifest.entries -and -not ($manifest.entries -is [array])) {
-            $manifestOk = $false
-        }
-    }
-    if (-not $manifestOk) {
-        Write-Output "CONFLICT  $agyManifest  (invalid manifest; left untouched)"
-        exit 1
-    } else {
-        if (-not $manifest) { $manifest = [pscustomobject]@{} }
-        $entries = @()
-        if ($manifest.PSObject.Properties['entries'] -and $null -ne $manifest.entries) { $entries = @($manifest.entries) }
-        $ours = @($entries | Where-Object { $_.path -and (Resolve-EntryPath $_.path) -eq $wantRoot })
-        $label = "$agyManifest  entry $($wantRoot.Replace('\', '/'))"
-        $write = $false
-        if ($Remove) {
-            if ($ours.Count -gt 0) {
-                $entries = @($entries | Where-Object { -not ($_.path -and (Resolve-EntryPath $_.path) -eq $wantRoot) })
-                $write = $true
-                Write-Output "REMOVED  $label"
-            }
-        } elseif ($ours.Count -gt 0) {
-            Write-Output "OK  $label"
-        } elseif ($Check) {
-            Write-Output "ABSENT  $label"
-            $bad++
-        } else {
-            $entries += [pscustomobject]@{ path = $wantRoot.Replace('\', '/') }
+    $ours = @($entries | Where-Object { (Resolve-EntryPath $_.path) -eq $wantRoot })
+    $label = "$agyManifest  entry $($wantRoot.Replace('\', '/'))"
+    $write = $false
+    if ($Remove) {
+        if ($ours.Count -gt 0) {
+            $entries = @($entries | Where-Object { (Resolve-EntryPath $_.path) -ne $wantRoot })
             $write = $true
-            Write-Output "REGISTERED  $label"
+            Write-Output "REMOVED  $label"
         }
-        if ($write) {
-            if ($manifest.PSObject.Properties['entries']) {
-                $manifest.entries = $entries
-            } else {
-                $manifest | Add-Member -NotePropertyName entries -NotePropertyValue $entries
-            }
-            $json = ConvertTo-Json -InputObject $manifest -Depth 100 -WarningAction Stop
-            [IO.File]::WriteAllText($agyManifest, $json + "`n", (New-Object Text.UTF8Encoding $false))
+    } elseif ($ours.Count -gt 0) {
+        Write-Output "OK  $label"
+    } elseif ($Check) {
+        Write-Output "ABSENT  $label"
+        $bad++
+    } else {
+        $entries += [pscustomobject]@{ path = $wantRoot.Replace('\', '/') }
+        $write = $true
+        Write-Output "REGISTERED  $label"
+    }
+    if ($write) {
+        if ($manifest.PSObject.Properties['entries']) {
+            $manifest.entries = $entries
+        } else {
+            $manifest | Add-Member -NotePropertyName entries -NotePropertyValue $entries
         }
+        $json = ConvertTo-Json -InputObject $manifest -Depth 100 -WarningAction Stop
+        [IO.File]::WriteAllText($agyManifest, $json + "`n", (New-Object Text.UTF8Encoding $false))
     }
 }
 
