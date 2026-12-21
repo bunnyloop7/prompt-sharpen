@@ -1,5 +1,7 @@
 # prompt-sharpen (v0.3.5)
 
+[Buy Me a Coffee](https://buymeacoffee.com/bunnyloop)에서 prompt-sharpen 개발을 후원할 수 있습니다.
+
 애매하게 말한 요청을 실무 용어와 구체적인 값으로 바꾸고, 어떻게 바꿨는지 첫 줄에 보여 준 뒤 진행하는 스킬입니다. 필요한 설정값·옵션·명령은 공식 문서로 확인해서 채웁니다. 한국어·English·日本語·中文(简体/繁體)을 지원합니다.
 
 ## 동작
