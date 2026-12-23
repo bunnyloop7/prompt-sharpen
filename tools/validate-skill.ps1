@@ -168,7 +168,6 @@ foreach ($dir in $skillDirs) {
     $skillText = [IO.File]::ReadAllText($skillPath, $utf8)
     $skillLines = ($skillText -replace "`r?`n\z", '') -split "`r?`n"
 
-    # Parse YAML frontmatter.
     $fm = @{}
     $meta = @{}
     $bodyText = ''
@@ -220,7 +219,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate name.
     if (-not $fm.ContainsKey('name') -or [string]::IsNullOrWhiteSpace($fm['name'])) {
         Add-Failure $scope 'frontmatter name is required'
     } else {
@@ -233,7 +231,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate description.
     if (-not $fm.ContainsKey('description') -or [string]::IsNullOrWhiteSpace($fm['description'])) {
         Add-Failure $scope 'frontmatter description is required'
     } else {
@@ -250,7 +247,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate disable-model-invocation.
     $dmiValue = $null
     if ($fm.ContainsKey('disable-model-invocation')) {
         $dmiValue = $fm['disable-model-invocation']
@@ -259,7 +255,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate metadata.version and README.md version sync.
     $version = $null
     if (-not $meta.ContainsKey('version') -or [string]::IsNullOrWhiteSpace($meta['version'])) {
         Add-Failure $scope 'metadata.version is required'
@@ -272,7 +267,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate agents/openai.yaml.
     if (-not (Test-Path -LiteralPath $yamlPath -PathType Leaf)) {
         Add-Failure $scope 'agents/openai.yaml not found'
     } else {
@@ -338,7 +332,6 @@ foreach ($dir in $skillDirs) {
         }
     }
 
-    # Validate referenced relative files and references/*.md LF + multilingual tables.
     $refMatches = [regex]::Matches($bodyText, 'references/[A-Za-z0-9._/-]+\.md')
     $seenRefs = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($m in $refMatches) {

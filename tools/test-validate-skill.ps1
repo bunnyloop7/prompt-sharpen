@@ -1,4 +1,3 @@
-# Run with pwsh and Windows PowerShell 5.1. Uses isolated temp copies for negative cases.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $validator = Join-Path $PSScriptRoot 'validate-skill.ps1'
@@ -21,7 +20,6 @@ function Copy-RepoFixture([string]$Dest) {
     Copy-Item -LiteralPath (Join-Path $root 'skills') -Destination (Join-Path $Dest 'skills') -Recurse
 }
 
-# 1. Live repository must pass.
 Invoke-Validate $root 0 'live-repo' 'OK  prompt-sharpen'
 
 $cases = @(

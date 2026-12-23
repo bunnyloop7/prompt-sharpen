@@ -1,4 +1,3 @@
-# Run with pwsh and Windows PowerShell 5.1. Never use the real home directory.
 $ErrorActionPreference = 'Stop'
 $installer = Join-Path $PSScriptRoot 'install-links.ps1'
 $fixture = Join-Path ([IO.Path]::GetTempPath()) ('sharpen-' + [guid]::NewGuid())
@@ -53,7 +52,6 @@ try {
     if ($result.entries.Count -ne 1 -or $result.entries[0].path -ne 'other' -or
         $result.entries[0].exclude[0] -ne 'demo' -or $result.custom -ne 1) { throw 'Lost unrelated settings' }
 
-    # Fresh install when skills.json is absent + -WhatIf dry-run + remove last entry.
     [IO.File]::Delete($manifest)
     Test-InstallResult 0 @('WhatIf')
     Test-LinkCount 0
@@ -73,7 +71,6 @@ try {
     $leftoverTmp = @(Get-ChildItem -LiteralPath (Split-Path -Parent $manifest) -Filter '.skills.json.*.tmp' -Force)
     if ($leftoverTmp.Count -ne 0) { throw "Leftover temp files: $leftoverTmp" }
 
-    # UTF-8 BOM + non-ASCII path preservation across install and remove.
     $koreanPath = 'C:/Users/' + ([string][char]0xD64D + [char]0xAE38 + [char]0xB3D9) + '/skills'
     [IO.File]::WriteAllText($manifest, "{`"entries`":[{`"path`":`"$koreanPath`"}]}", $utf8Bom)
     Test-InstallResult 0
@@ -83,7 +80,6 @@ try {
         throw 'Failed to preserve UTF-8 non-ASCII entry path'
     }
 
-    # Non-directory file occupying an engine dir reports CONFLICT cleanly instead of throwing.
     $kiroDir = Join-Path $fixture '.kiro\skills'
     [IO.Directory]::Delete($kiroDir, $false)
     [IO.File]::WriteAllText($kiroDir, 'file-blocker', $utf8)
@@ -105,7 +101,6 @@ try {
 
     Write-Output "Install, check, reinstall, WhatIf, BOM/UTF-8, file-conflict, invalid entries and remove OK ($($PSVersionTable.PSVersion))"
 } finally {
-    # Delete only known fixture files and empty directories. Never traverse junctions.
     if ([IO.File]::Exists($manifest)) { [IO.File]::Delete($manifest) }
     foreach ($folder in $folders) {
         $dir = Join-Path $fixture $folder

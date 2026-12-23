@@ -89,13 +89,11 @@ function Write-ManifestAtomic([string]$Path, [string]$Content) {
     }
 }
 
-# Validate before changing junctions. PowerShell can coerce an array to a path string.
 $manifest = [pscustomobject]@{}
 $entries = @()
 if (Test-Path -LiteralPath $agyManifest) {
     try {
         $raw = Get-Content -LiteralPath $agyManifest -Raw -Encoding utf8
-        # ConvertFrom-Json can unwrap a single-element array into an object.
         if ([string]::IsNullOrWhiteSpace($raw) -or -not $raw.TrimStart().StartsWith('{')) {
             throw 'Expected a JSON object'
         }
@@ -170,7 +168,6 @@ foreach ($t in $targets) {
     }
 }
 
-# Antigravity: drop junctions this script made earlier; they are never discovered.
 if (Test-Path -LiteralPath $agyLegacyDir -PathType Container) {
     foreach ($s in $skills) {
         $link = Join-Path $agyLegacyDir $s.Name
@@ -185,7 +182,6 @@ if (Test-Path -LiteralPath $agyLegacyDir -PathType Container) {
     }
 }
 
-# Antigravity: one entry for this package's skills folder in the global discovery manifest.
 $wantRoot = Get-Norm $skillsRoot
 if (-not (Test-Path -LiteralPath $agyConfig)) {
     Write-Output "MISSING-DIR  $agyConfig  (Antigravity)"
